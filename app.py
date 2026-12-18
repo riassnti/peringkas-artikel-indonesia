@@ -12,7 +12,7 @@ import io
 import pandas as pd
 import streamlit as st
 
-from summarizer import (MODELS, load_model, ringkas, rouge, baca_file, hitung_kata,
+from summarizer import (MODELS, load_model, ringkas, rouge, baca_file, baca_tabel, hitung_kata,
                         bersihkan_teks, CONTOH_ARTIKEL)
 
 st.set_page_config(page_title="Peringkas Artikel Indonesia", page_icon="📰", layout="wide")
@@ -135,12 +135,17 @@ with tab2:
 # ---------------- Tab 3: evaluasi ROUGE pada banyak artikel ----------------
 with tab3:
     st.markdown(
-        "Unggah file **CSV** berisi dua kolom: `artikel` dan `ringkasan` (ringkasan buatan manusia). "
+        "Unggah file **CSV atau Excel (.xlsx)** berisi dua kolom: `artikel` dan `ringkasan` (ringkasan buatan manusia). "
         "Aplikasi akan meringkas setiap artikel lalu menghitung rata-rata ROUGE-1, ROUGE-2, dan ROUGE-L. "
         "Data uji bisa diambil dari dataset Liputan6.")
-    csv = st.file_uploader("File CSV", type=["csv"], key="csv")
+    csv = st.file_uploader("File CSV atau Excel", type=["csv", "xlsx"], key="csv")
+    df = None
     if csv is not None:
-        df = pd.read_csv(csv)
+        try:
+            df = baca_tabel(csv.name, csv.getvalue())
+        except Exception as e:
+            st.error(f"Gagal membaca file: {e}")
+    if df is not None:
         kolom_artikel = next((c for c in df.columns if c.lower() in ("artikel", "article", "clean_article", "text")), None)
         kolom_ref = next((c for c in df.columns if c.lower() in ("ringkasan", "summary", "clean_summary")), None)
         if kolom_artikel is None or kolom_ref is None:

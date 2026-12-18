@@ -7,3 +7,4 @@ protobuf
 pandas
 pypdf
 python-docx
+openpyxl

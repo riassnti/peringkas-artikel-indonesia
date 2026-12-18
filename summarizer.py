@@ -200,6 +200,35 @@ def baca_file(nama, data):
     raise ValueError("Format file belum didukung. Gunakan .txt, .pdf, atau .docx")
 
 
+def baca_tabel(nama, data):
+    """
+    Membaca data evaluasi dari .csv atau .xlsx.
+    CSV dari Excel berbahasa Indonesia biasanya memakai pemisah titik koma (;),
+    jadi beberapa pemisah dan encoding dicoba berurutan.
+    """
+    import io
+    import pandas as pd
+    nama = nama.lower()
+    if nama.endswith((".xlsx", ".xls")):
+        return pd.read_excel(io.BytesIO(data))
+    dikenal = {"artikel", "article", "clean_article", "text", "ringkasan", "summary", "clean_summary"}
+    cadangan = None
+    for enc in ("utf-8-sig", "latin-1"):
+        for sep in (";", ",", "\t", None):
+            try:
+                df = pd.read_csv(io.BytesIO(data), sep=sep, engine="python", encoding=enc)
+            except Exception:
+                continue
+            df.columns = [str(c).strip() for c in df.columns]
+            if len(dikenal & {c.lower() for c in df.columns}) >= 2:
+                return df                      # pemisah yang menghasilkan kolom artikel & ringkasan
+            if cadangan is None and df.shape[1] >= 2:
+                cadangan = df
+    if cadangan is not None:
+        return cadangan
+    raise ValueError("File tidak dapat dibaca. Pastikan ada dua kolom: artikel dan ringkasan.")
+
+
 CONTOH_ARTIKEL = (
     "Pemerintah kota meluncurkan program pengelolaan sampah berbasis bank sampah di 50 kelurahan mulai "
     "pekan ini. Melalui program tersebut, warga dapat menyetorkan sampah plastik, kertas, dan logam yang "
